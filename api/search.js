@@ -12,7 +12,7 @@ export default async function handler(req, res) {
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "CHANNEL3_API_KEY is missing from Vercel."
+        error: "CHANNEL3_API_KEY is missing."
       });
     }
 
@@ -25,29 +25,22 @@ export default async function handler(req, res) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          query: query
+          query: query,
+          limit: 20
         })
       }
     );
 
-    const responseText = await response.text();
+    const data = await response.json();
 
     if (!response.ok) {
-      console.error("Channel3 status:", response.status);
-      console.error("Channel3 response:", responseText);
+      console.error("Channel3 error:", data);
 
-      return res.status(500).json({
-        error: `Channel3 returned ${response.status}: ${responseText}`
-      });
-    }
-
-    let data;
-
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      return res.status(500).json({
-        error: "Channel3 returned invalid JSON."
+      return res.status(response.status).json({
+        error:
+          data.message ||
+          data.error ||
+          "Channel3 search failed."
       });
     }
 
@@ -65,113 +58,65 @@ export default async function handler(req, res) {
 
     for (const product of products) {
 
-      /*
-       * Some Channel3 responses may contain
-       * offers inside each product.
-       */
-
       const offers =
         product.offers ||
         product.retailer_offers ||
         [];
 
-      if (offers.length) {
+      /*
+       * Channel3 products can contain
+       * multiple retailer offers.
+       */
 
-        for (const offer of offers) {
-
-          const price =
-            Number(
-              offer.price?.amount ??
-              offer.price?.value ??
-              offer.price ??
-              0
-            );
-
-          if (!price) continue;
-
-          results.push({
-            itemId:
-              offer.id ||
-              product.id ||
-              null,
-
-            name:
-              product.title ||
-              product.name ||
-              "Unknown product",
-
-            store:
-              offer.retailer?.name ||
-              offer.merchant?.name ||
-              offer.store ||
-              "Online retailer",
-
-            price: price,
-
-            image:
-              product.image_url ||
-              product.image ||
-              product.images?.[0]?.url ||
-              null,
-
-            url:
-              offer.url ||
-              offer.purchase_url ||
-              offer.link ||
-              null
-          });
-        }
-
-      } else {
-
-        /*
-         * If Channel3 returns the offer directly
-         * on the product.
-         */
+      for (const offer of offers) {
 
         const price =
           Number(
-            product.price?.amount ??
-            product.price?.value ??
-            product.price ??
+            offer.price?.amount ??
+            offer.price?.value ??
+            offer.price ??
             0
           );
 
-        if (price) {
+        if (!price) continue;
 
-          results.push({
-            itemId:
-              product.id ||
-              null,
+        results.push({
+          itemId:
+            offer.id ||
+            product.id ||
+            `${product.title}-${price}`,
 
-            name:
-              product.title ||
-              product.name ||
-              "Unknown product",
+          name:
+            product.title ||
+            product.name ||
+            "Product",
 
-            store:
-              product.retailer?.name ||
-              product.merchant?.name ||
-              "Online retailer",
+          store:
+            offer.retailer?.name ||
+            offer.merchant?.name ||
+            offer.store_name ||
+            "Retailer",
 
-            price: price,
+          price: price,
 
-            image:
-              product.image_url ||
-              product.image ||
-              product.images?.[0]?.url ||
-              null,
+          image:
+            product.image_url ||
+            product.image ||
+            product.images?.[0]?.url ||
+            null,
 
-            url:
-              product.url ||
-              product.purchase_url ||
-              product.link ||
-              null
-          });
-
-        }
+          url:
+            offer.url ||
+            offer.purchase_url ||
+            offer.link ||
+            null
+        });
       }
     }
+
+    /*
+     * Cheapest products first
+     */
 
     results.sort(
       (a, b) => a.price - b.price
