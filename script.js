@@ -3,17 +3,11 @@
    FRONTEND JAVASCRIPT
 ========================= */
 
-
 let savedProducts =
-  JSON.parse(
-    localStorage.getItem("siftSavedProducts")
-  ) || [];
-
+  JSON.parse(localStorage.getItem("siftSavedProducts")) || [];
 
 let currentResults = [];
-
 let lowestFirst = true;
-
 
 updateSavedCount();
 
@@ -30,14 +24,10 @@ async function searchProducts() {
   const query =
     input.value.trim();
 
-
   if (!query) {
-
     input.focus();
-
     return;
   }
-
 
   const resultsSection =
     document.getElementById("results");
@@ -51,73 +41,57 @@ async function searchProducts() {
   const resultLabel =
     document.getElementById("resultLabel");
 
-
   resultsSection.classList.add("visible");
-
 
   resultTitle.textContent = query;
 
   resultLabel.textContent =
-    "Searching real listings...";
-
+    "Searching real products...";
 
   resultList.innerHTML = `
-
     <div class="loading">
-
-      <h3>
-        Finding products...
-      </h3>
-
+      <h3>Finding products...</h3>
       <p>
-        SIFT is searching real listings.
+        SIFT is searching real retailers.
       </p>
-
     </div>
-
   `;
-
 
   resultsSection.scrollIntoView({
     behavior: "smooth",
     block: "start"
   });
 
-
   try {
 
-    const response =
-      await fetch(
-        `/api/search?q=${encodeURIComponent(query)}`
-      );
+    const response = await fetch(
+      `/api/search?q=${encodeURIComponent(query)}`
+    );
 
+    const data = await response.json();
 
-    const data =
-      await response.json();
-
+    console.log("SIFT API response:", data);
 
     if (!response.ok) {
 
       throw new Error(
-        data.error || "Search failed"
+        data.error ||
+        `Search failed (${response.status})`
       );
 
     }
-
 
     currentResults =
       Array.isArray(data.results)
         ? data.results
         : [];
 
-
     if (!currentResults.length) {
 
       resultLabel.textContent =
-        "No listings found.";
+        "No products found.";
 
       resultList.innerHTML = `
-
         <div class="empty">
 
           <h3>
@@ -125,16 +99,14 @@ async function searchProducts() {
           </h3>
 
           <p>
-            Try searching for a different product.
+            Try searching for another product.
           </p>
 
         </div>
-
       `;
 
       return;
     }
-
 
     currentResults.sort(
       (a, b) =>
@@ -142,30 +114,32 @@ async function searchProducts() {
         Number(b.price || 0)
     );
 
+    lowestFirst = true;
+
+    const sortButton =
+      document.querySelector(".sort-button");
+
+    if (sortButton) {
+      sortButton.textContent =
+        "Lowest price ↑";
+    }
 
     resultLabel.textContent =
-      `${currentResults.length} real listings found`;
-
+      `${currentResults.length} listings found`;
 
     showResults();
 
-  }
-
-
-  catch (error) {
+  } catch (error) {
 
     console.error(
       "SIFT search error:",
       error
     );
 
-
     resultLabel.textContent =
       "Search unavailable";
 
-
     resultList.innerHTML = `
-
       <div class="empty">
 
         <h3>
@@ -173,21 +147,20 @@ async function searchProducts() {
         </h3>
 
         <p>
-          Your SIFT backend or shopping API
-          isn't connected yet.
+          ${escapeHTML(
+            error.message ||
+            "Something went wrong."
+          )}
         </p>
 
       </div>
-
     `;
-
   }
-
 }
 
 
 /* =========================
-   SHOW RESULTS
+   DISPLAY RESULTS
 ========================= */
 
 function showResults() {
@@ -195,137 +168,118 @@ function showResults() {
   const resultList =
     document.getElementById("resultList");
 
-
   resultList.innerHTML = "";
-
 
   if (!currentResults.length) {
 
     resultList.innerHTML = `
-
       <div class="empty">
 
         <h3>
           No products found
         </h3>
 
-      </div>
+        <p>
+          Try another search.
+        </p>
 
+      </div>
     `;
 
     return;
   }
 
+  currentResults.forEach(product => {
 
-  currentResults.forEach(
-    product => {
+    const result =
+      document.createElement("div");
 
-      const result =
-        document.createElement("div");
+    result.className = "result";
 
+    const price =
+      Number(product.price || 0)
+        .toFixed(2);
 
-      result.className =
-        "result";
+    let imageHTML = "🛍️";
 
+    if (product.image) {
 
-      const price =
-        Number(product.price || 0)
-          .toFixed(2);
-
-
-      let imageHTML =
-        "🛍️";
-
-
-      if (product.image) {
-
-        imageHTML = `
-
-          <img
-            src="${escapeHTML(product.image)}"
-            alt="${escapeHTML(product.name)}"
-          >
-
-        `;
-
-      }
-
-
-      let dealHTML = "";
-
-
-      if (product.url) {
-
-        dealHTML = `
-
-          <a
-            class="view-deal"
-            href="${escapeHTML(product.url)}"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View listing →
-          </a>
-
-        `;
-
-      }
-
-
-      result.innerHTML = `
-
-        <div class="result-image">
-
-          ${imageHTML}
-
-        </div>
-
-
-        <div class="result-info">
-
-          <h3>
-            ${escapeHTML(
-              product.name ||
-              "Unknown product"
-            )}
-          </h3>
-
-          <p>
-            ${escapeHTML(
-              product.store ||
-              "Unknown store"
-            )}
-          </p>
-
-          ${dealHTML}
-
-        </div>
-
-
-        <div class="result-price">
-
-          <strong>
-            $${price}
-          </strong>
-
-        </div>
-
-
-        <button
-          class="save-result"
-          onclick='saveProduct(${JSON.stringify(product)})'
+      imageHTML = `
+        <img
+          src="${escapeHTML(product.image)}"
+          alt="${escapeHTML(
+            product.name || "Product"
+          )}"
+          onerror="this.parentElement.innerHTML='🛍️'"
         >
-          ♡ Save
-        </button>
-
       `;
-
-
-      resultList.appendChild(result);
-
     }
-  );
 
+    let dealHTML = "";
+
+    if (product.url) {
+
+      dealHTML = `
+        <a
+          class="view-deal"
+          href="${escapeHTML(product.url)}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          View listing →
+        </a>
+      `;
+    }
+
+    const saved =
+      isProductSaved(product);
+
+    result.innerHTML = `
+
+      <div class="result-image">
+        ${imageHTML}
+      </div>
+
+      <div class="result-info">
+
+        <h3>
+          ${escapeHTML(
+            product.name ||
+            "Unknown product"
+          )}
+        </h3>
+
+        <p>
+          ${escapeHTML(
+            product.store ||
+            "Online retailer"
+          )}
+        </p>
+
+        ${dealHTML}
+
+      </div>
+
+      <div class="result-price">
+
+        <strong>
+          $${price}
+        </strong>
+
+      </div>
+
+      <button
+        class="save-result"
+        onclick='saveProduct(${safeJSONString(product)})'
+      >
+        ${saved ? "♥ Saved" : "♡ Save"}
+      </button>
+
+    `;
+
+    resultList.appendChild(result);
+
+  });
 }
 
 
@@ -339,10 +293,8 @@ function sortResults() {
     return;
   }
 
-
   lowestFirst =
     !lowestFirst;
-
 
   currentResults.sort(
     (a, b) => {
@@ -353,32 +305,29 @@ function sortResults() {
       const priceB =
         Number(b.price || 0);
 
-
       return lowestFirst
         ? priceA - priceB
         : priceB - priceA;
-
     }
   );
-
 
   const button =
     document.querySelector(".sort-button");
 
+  if (button) {
 
-  button.textContent =
-    lowestFirst
-      ? "Lowest price ↑"
-      : "Highest price ↓";
-
+    button.textContent =
+      lowestFirst
+        ? "Lowest price ↑"
+        : "Highest price ↓";
+  }
 
   showResults();
-
 }
 
 
 /* =========================
-   SAVE PRODUCT
+   SAVE PRODUCTS
 ========================= */
 
 function saveProduct(product) {
@@ -388,12 +337,10 @@ function saveProduct(product) {
     product.url ||
     `${product.name}-${product.price}`;
 
-
   const alreadySaved =
     savedProducts.some(
       item => item.id === id
     );
-
 
   if (alreadySaved) {
 
@@ -423,21 +370,17 @@ function saveProduct(product) {
     return;
   }
 
-
   savedProducts.push({
     id: id,
     product: product
   });
-
 
   localStorage.setItem(
     "siftSavedProducts",
     JSON.stringify(savedProducts)
   );
 
-
   updateSavedCount();
-
 
   openModal(`
 
@@ -478,76 +421,72 @@ function saveProduct(product) {
 }
 
 
+function isProductSaved(product) {
+
+  const id =
+    product.itemId ||
+    product.url ||
+    `${product.name}-${product.price}`;
+
+  return savedProducts.some(
+    item => item.id === id
+  );
+}
+
+
 /* =========================
-   SAVED PRODUCTS
+   SAVED COUNT
 ========================= */
 
 function updateSavedCount() {
 
   const count =
-    document.getElementById(
-      "savedCount"
-    );
-
+    document.getElementById("savedCount");
 
   if (count) {
 
     count.textContent =
       savedProducts.length;
-
   }
-
 }
 
+
+/* =========================
+   SAVED PRODUCTS
+========================= */
 
 function toggleSaved() {
 
   const section =
-    document.getElementById(
-      "savedSection"
-    );
-
+    document.getElementById("savedSection");
 
   section.classList.toggle(
     "visible"
   );
 
-
   if (
-    section.classList.contains(
-      "visible"
-    )
+    section.classList.contains("visible")
   ) {
 
     renderSaved();
-
 
     section.scrollIntoView({
       behavior: "smooth",
       block: "start"
     });
-
   }
-
 }
 
 
 function renderSaved() {
 
   const list =
-    document.getElementById(
-      "savedList"
-    );
-
+    document.getElementById("savedList");
 
   const total =
-    document.getElementById(
-      "savedTotal"
-    );
-
+    document.getElementById("savedTotal");
 
   list.innerHTML = "";
-
 
   if (!savedProducts.length) {
 
@@ -576,17 +515,13 @@ function renderSaved() {
 
     `;
 
-
     total.textContent =
       "0.00";
-
 
     return;
   }
 
-
   let totalPrice = 0;
-
 
   savedProducts.forEach(
     (item, index) => {
@@ -594,38 +529,33 @@ function renderSaved() {
       const product =
         item.product;
 
-
       totalPrice +=
         Number(product.price || 0);
-
 
       const card =
         document.createElement("div");
 
-
       card.className =
         "result";
-
 
       const imageHTML =
         product.image
           ? `
             <img
               src="${escapeHTML(product.image)}"
-              alt="${escapeHTML(product.name)}"
+              alt="${escapeHTML(
+                product.name || "Product"
+              )}"
+              onerror="this.parentElement.innerHTML='🛍️'"
             >
           `
           : "🛍️";
 
-
       card.innerHTML = `
 
         <div class="result-image">
-
           ${imageHTML}
-
         </div>
-
 
         <div class="result-info">
 
@@ -639,12 +569,11 @@ function renderSaved() {
           <p>
             ${escapeHTML(
               product.store ||
-              "Store"
+              "Online retailer"
             )}
           </p>
 
         </div>
-
 
         <div class="result-price">
 
@@ -656,7 +585,6 @@ function renderSaved() {
 
         </div>
 
-
         <button
           class="save-result"
           onclick="removeSaved(${index})"
@@ -666,16 +594,12 @@ function renderSaved() {
 
       `;
 
-
       list.appendChild(card);
-
     }
   );
 
-
   total.textContent =
     totalPrice.toFixed(2);
-
 }
 
 
@@ -686,17 +610,14 @@ function removeSaved(index) {
     1
   );
 
-
   localStorage.setItem(
     "siftSavedProducts",
     JSON.stringify(savedProducts)
   );
 
-
   updateSavedCount();
 
   renderSaved();
-
 }
 
 
@@ -716,7 +637,7 @@ function imageSearch() {
       Image search is coming next.
       You'll be able to upload a product
       photo and SIFT will look for matching
-      listings.
+      products.
     </p>
 
     <div class="modal-buttons">
@@ -731,12 +652,11 @@ function imageSearch() {
     </div>
 
   `);
-
 }
 
 
 /* =========================
-   LINK SEARCH
+   PRODUCT LINK
 ========================= */
 
 function pasteLink() {
@@ -757,7 +677,6 @@ function pasteLink() {
       placeholder="https://..."
     >
 
-
     <div class="modal-buttons">
 
       <button
@@ -776,26 +695,20 @@ function pasteLink() {
     </div>
 
   `);
-
 }
 
 
 function useLink() {
 
   const input =
-    document.getElementById(
-      "productLink"
-    );
-
+    document.getElementById("productLink");
 
   if (!input) {
     return;
   }
 
-
   const link =
     input.value.trim();
-
 
   if (!link) {
 
@@ -804,9 +717,7 @@ function useLink() {
     return;
   }
 
-
   closeModal();
-
 
   openModal(`
 
@@ -815,8 +726,8 @@ function useLink() {
     </h2>
 
     <p>
-      Link comparison will be connected
-      once the product-link API is added.
+      Product-link comparison will be connected
+      in the next SIFT update.
     </p>
 
     <div class="modal-buttons">
@@ -831,7 +742,6 @@ function useLink() {
     </div>
 
   `);
-
 }
 
 
@@ -842,25 +752,15 @@ function useLink() {
 function openModal(content) {
 
   const modal =
-    document.getElementById(
-      "modal"
-    );
-
+    document.getElementById("modal");
 
   const modalContent =
-    document.getElementById(
-      "modalContent"
-    );
-
+    document.getElementById("modalContent");
 
   modalContent.innerHTML =
     content;
 
-
-  modal.classList.add(
-    "visible"
-  );
-
+  modal.classList.add("visible");
 }
 
 
@@ -868,29 +768,19 @@ function closeModal() {
 
   document
     .getElementById("modal")
-    .classList.remove(
-      "visible"
-    );
-
+    .classList.remove("visible");
 }
 
 
 function closeOutside(event) {
 
   const modal =
-    document.getElementById(
-      "modal"
-    );
+    document.getElementById("modal");
 
-
-  if (
-    event.target === modal
-  ) {
+  if (event.target === modal) {
 
     closeModal();
-
   }
-
 }
 
 
@@ -905,7 +795,6 @@ function goHome() {
     .scrollIntoView({
       behavior: "smooth"
     });
-
 }
 
 
@@ -913,35 +802,27 @@ function focusSearch() {
 
   goHome();
 
-
   setTimeout(() => {
 
     document
-      .getElementById(
-        "searchInput"
-      )
+      .getElementById("searchInput")
       .focus();
 
   }, 400);
-
 }
 
 
 function handleEnter(event) {
 
-  if (
-    event.key === "Enter"
-  ) {
+  if (event.key === "Enter") {
 
     searchProducts();
-
   }
-
 }
 
 
 /* =========================
-   SECURITY
+   SECURITY / HELPERS
 ========================= */
 
 function escapeHTML(value) {
@@ -952,35 +833,24 @@ function escapeHTML(value) {
   ) {
 
     return "";
-
   }
-
 
   return String(value)
 
-    .replace(
-      /&/g,
-      "&amp;"
-    )
+    .replace(/&/g, "&amp;")
 
-    .replace(
-      /</g,
-      "&lt;"
-    )
+    .replace(/</g, "&lt;")
 
-    .replace(
-      />/g,
-      "&gt;"
-    )
+    .replace(/>/g, "&gt;")
 
-    .replace(
-      /"/g,
-      "&quot;"
-    )
+    .replace(/"/g, "&quot;")
 
-    .replace(
-      /'/g,
-      "&#039;"
-    );
+    .replace(/'/g, "&#039;");
+}
 
+
+function safeJSONString(value) {
+
+  return JSON.stringify(value)
+    .replace(/'/g, "&#39;");
 }
