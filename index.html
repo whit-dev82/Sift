@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>SIFT — Find it. Compare it. Save money.</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- NAVIGATION -->
+  <nav class="navbar">
+
+    <div class="logo" onclick="goHome()">
+      <div class="logo-mark">S</div>
+      <span>SIFT</span>
+    </div>
+
+    <div class="nav-links">
+      <button onclick="goHome()">Home</button>
+      <button onclick="focusSearch()">Compare</button>
+
+      <button onclick="toggleSaved()">
+        Saved
+        <span id="savedCount">0</span>
+      </button>
+    </div>
+
+  </nav>
+
+
+  <main>
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+
+      <div class="hero-badge">
+        <span class="status-dot"></span>
+        Smart price comparison
+      </div>
+
+      <h1>
+        Find it.<br>
+        <span>Compare it.</span><br>
+        Save money.
+      </h1>
+
+      <p class="hero-description">
+        Search for a product and SIFT helps you find
+        real listings so you can compare prices before buying.
+      </p>
+
+
+      <!-- SEARCH -->
+      <div class="search-box">
+
+        <div class="search-icon">
+          ⌕
+        </div>
+
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="What are you looking for?"
+          autocomplete="off"
+          onkeydown="handleEnter(event)"
+        >
+
+        <button
+          class="image-button"
+          onclick="imageSearch()"
+          title="Search by image"
+        >
+          📷
+        </button>
+
+        <button
+          class="compare-button"
+          onclick="searchProducts()"
+        >
+          SIFT
+        </button>
+
+      </div>
+
+
+      <div class="search-tools">
+
+        <button onclick="pasteLink()">
+          🔗 Paste a product link
+        </button>
+
+        <button onclick="imageSearch()">
+          📷 Search by image
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- RESULTS -->
+    <section
+      class="results-section"
+      id="results"
+    >
+
+      <div class="section-heading">
+
+        <div>
+
+          <p class="eyebrow">
+            SEARCH RESULTS
+          </p>
+
+          <h2 id="resultTitle">
+            Results
+          </h2>
+
+          <p id="resultLabel">
+          </p>
+
+        </div>
+
+        <button
+          class="sort-button"
+          onclick="sortResults()"
+        >
+          Lowest price ↑
+        </button>
+
+      </div>
+
+
+      <div id="resultList"></div>
+
+    </section>
+
+
+    <!-- SAVED -->
+    <section
+      class="saved-section"
+      id="savedSection"
+    >
+
+      <div class="section-heading">
+
+        <div>
+
+          <p class="eyebrow">
+            YOUR PRODUCTS
+          </p>
+
+          <h2>
+            Saved
+          </h2>
+
+          <p>
+            Keep products here so you can check them later.
+          </p>
+
+        </div>
+
+
+        <div class="saved-total">
+
+          <span>
+            Saved value
+          </span>
+
+          <strong>
+            $<span id="savedTotal">0.00</span>
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <div id="savedList"></div>
+
+    </section>
+
+
+    <!-- FEATURES -->
+    <section class="features">
+
+      <div class="feature-card">
+
+        <div class="feature-icon">
+          ⌕
+        </div>
+
+        <h3>
+          Search
+        </h3>
+
+        <p>
+          Search for products you actually want to buy.
+        </p>
+
+      </div>
+
+
+      <div class="feature-card">
+
+        <div class="feature-icon">
+          ↓
+        </div>
+
+        <h3>
+          Compare
+        </h3>
+
+        <p>
+          See real listings and sort them by price.
+        </p>
+
+      </div>
+
+
+      <div class="feature-card">
+
+        <div class="feature-icon">
+          ♡
+        </div>
+
+        <h3>
+          Save
+        </h3>
+
+        <p>
+          Save products so you can come back to them.
+        </p>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- MODAL -->
+  <div
+    class="modal"
+    id="modal"
+    onclick="closeOutside(event)"
+  >
+
+    <div
+      class="modal-box"
+      id="modalContent"
+    ></div>
+
+  </div>
+
+
+  <!-- FOOTER -->
+  <footer>
+
+    <div class="footer-logo">
+
+      <div class="logo-mark">
+        S
+      </div>
+
+      <strong>
+        SIFT
+      </strong>
+
+    </div>
+
+    <p>
+      Find it. Compare it. Save money.
+    </p>
+
+  </footer>
+
+
+  <script src="script.js"></script>
+
+</body>
+</html>
